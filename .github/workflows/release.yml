@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - target: macos
-            os: macos-latest
+            os: macos-15
             artifact: release-macos
           - target: linux
             os: ubuntu-24.04
