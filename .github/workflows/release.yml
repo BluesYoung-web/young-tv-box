@@ -1,0 +1,161 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Package ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos
+            os: macos-latest
+            artifact: release-macos
+          - target: linux
+            os: ubuntu-24.04
+            artifact: release-linux
+          - target: windows
+            os: windows-latest
+            artifact: release-windows
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Set up NSH
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: v0.10.1
+
+      - name: Set up Gradle 9.2.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+
+      - name: Install Linux build dependencies
+        if: matrix.target == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-4-dev \
+            libwebkitgtk-6.0-dev \
+            libclang-dev \
+            clang \
+            pkg-config
+
+      - name: Install macOS libmpv
+        if: matrix.target == 'macos'
+        shell: bash
+        run: |
+          brew install mpv
+          echo "MPV_LIB_DIR=$(brew --prefix mpv)/lib" >> "$GITHUB_ENV"
+
+      - name: Build Java host
+        shell: bash
+        run: ./scripts/build-host.sh
+
+      - name: Package macOS
+        if: matrix.target == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          export APP_VERSION="$VERSION"
+          ./scripts/package-macos.sh
+          mkdir -p dist
+          ditto -c -k --keepParent ".nsh/out/Young TV Box.app" "dist/Young-TV-Box-${VERSION}-macos.zip"
+
+      - name: Smoke test macOS bundle
+        if: matrix.target == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=".nsh/out/Young TV Box.app"
+          RES="$APP/Contents/Resources"
+          test -x "$APP/Contents/MacOS/YoungTVBox"
+          test -d "$RES/jre"
+          test -d "$RES/host/lib"
+          ls "$RES/lib"/libmpv*.dylib >/dev/null
+          if otool -L "$APP/Contents/MacOS/YoungTVBox" | grep -E '/opt/homebrew|/usr/local'; then
+            echo "macOS bundle still links Homebrew paths" >&2
+            exit 1
+          fi
+
+      - name: Package Linux
+        if: matrix.target == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          export APP_VERSION="$VERSION"
+          export YOUNGTV_LINUX_JRE="$JAVA_HOME"
+          ./scripts/package-linux.sh
+          mkdir -p dist
+          cp ".nsh/out/Young TV Box-linux-bundled.tar.gz" "dist/Young-TV-Box-${VERSION}-linux.tar.gz"
+
+      - name: Package Windows
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $Version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $env:APP_VERSION = $Version
+          $env:YOUNGTV_WINDOWS_JRE = $env:JAVA_HOME
+          ./scripts/package-windows.ps1
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item ".nsh\out\Young TV Box-windows-bundled.zip" "dist\Young-TV-Box-$Version-windows.zip"
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download package artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ls -lh dist
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --title "Young TV Box ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi

@@ -97,7 +97,22 @@ YOUNGTV_LINUX_JRE=... ./scripts/package.sh linux
 YOUNGTV_WINDOWS_JRE=... ./scripts/package.sh windows
 ```
 
-macOS 包写入 `.nsh/out/Young TV Box.app`，运行时文件位于 `Contents/Resources/` 下（`jre/`、`host/lib/`、`licenses/`、`checksums.txt`）。应用会在可执行文件旁或其打包资源中定位 `jre` 与 `host/lib`。Linux/Windows 的 JRE 建议用 `jlink` 生成，并包含 `jdk.httpserver`（JVM 宿主的 HTTP 服务使用 `com.sun.net.httpserver`）、`java.net.http`、`jdk.crypto.ec`、`jdk.unsupported`、`jdk.zipfs` 以及 desktop/sql/logging/xml 模块。
+macOS 包写入 `.nsh/out/Young TV Box.app`，运行时文件位于 `Contents/Resources/` 下（`jre/`、`host/lib/`、`lib/`、`licenses/`、`checksums.txt`）。应用会在可执行文件旁或其打包资源中定位 `jre` 与 `host/lib`；macOS 包会把 libmpv 及其 Homebrew 动态库依赖一并复制到 `Resources/lib/` 并重写引用，相关许可证也会进入 `Resources/licenses/`。Linux/Windows 的 JRE 建议用 `jlink` 生成，并包含 `jdk.httpserver`（JVM 宿主的 HTTP 服务使用 `com.sun.net.httpserver`）、`java.net.http`、`jdk.crypto.ec`、`jdk.unsupported`、`jdk.zipfs` 以及 desktop/sql/logging/xml 模块。
+
+### 发布（GitHub Actions）
+
+推送 `v*` 标签会触发 `.github/workflows/release.yml`，分别打包 macOS、Linux、Windows 产物并创建 GitHub Release：
+
+```sh
+git tag v0.0.1
+git push origin v0.0.1
+```
+
+产物命名：
+
+- `Young-TV-Box-<version>-macos.zip`（`.app` 应用包）
+- `Young-TV-Box-<version>-linux.tar.gz`
+- `Young-TV-Box-<version>-windows.zip`
 
 v1 范围边界：JS/XML/远程 API 站点、播放地址中的 `proxy://` 本地代理回调、云盘 Cookie 登录、`type 0` 的 WebView 自动嗅探替换均不在范围内；宿主协议仍暴露 `proxyLocal` 以备后续接入。
 

@@ -12,7 +12,11 @@ if [ ! -d "$ROOT/crawler-host-java/build/install/crawler-host/lib" ]; then
 fi
 
 echo "==> nsh package --target macos"
-(cd "$ROOT" && nsh package --target macos --out "$OUT")
+NSH_ARGS=(package --target macos --out "$OUT")
+if [ -n "${APP_VERSION:-}" ]; then
+  NSH_ARGS+=(--app-version "$APP_VERSION")
+fi
+(cd "$ROOT" && nsh "${NSH_ARGS[@]}")
 
 if [ ! -d "$APP" ]; then
   echo "package output missing: $APP" >&2
@@ -22,6 +26,8 @@ fi
 echo "==> staging runtime in $RES"
 rm -rf "$RES/jre" "$RES/host" "$RES/lib" "$RES/licenses" "$RES/checksums.txt"
 mkdir -p "$RES/host/lib" "$RES/licenses"
+
+python3 "$ROOT/scripts/bundle_macos_dylibs.py" "$APP"
 
 cp -R "$ROOT/crawler-host-java/build/install/crawler-host/lib/." "$RES/host/lib/"
 cp "$ROOT/LICENSE" "$RES/licenses/LICENSE"
@@ -51,6 +57,7 @@ Young TV Box bundles third-party runtimes:
 - OpenJDK 17 runtime and its legal notices (licenses/jdk-legal)
 - crawler JVM host dependencies (dex-translator/dex2jar, gson, okhttp, jsoup, android-json, bcprov)
 - native NSH runtime and Rust crates
+- bundled libmpv and its Homebrew dylib dependencies (licenses/libmpv* and dependency license files)
 
 See LICENSE, THIRD_PARTY_NOTICES.md and LICENSES/.
 
@@ -58,6 +65,10 @@ See checksums.txt for SHA-256 checksums of all bundled runtime files.
 EOF
 
 echo "==> ad-hoc code signing"
+for dylib in "$RES/lib"/*.dylib; do
+  [ -e "$dylib" ] || continue
+  codesign --force --sign - "$dylib" >/dev/null
+done
 codesign --force --sign - "$APP/Contents/MacOS/YoungTVBox" >/dev/null
 
 (cd "$RES" && find jre host -type f | LC_ALL=C sort | while IFS= read -r file; do

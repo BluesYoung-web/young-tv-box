@@ -112,10 +112,28 @@ YOUNGTV_WINDOWS_JRE=... ./scripts/package.sh windows
 ```
 
 The macOS package is written to `.nsh/out/Young TV Box.app` with runtime files under `Contents/Resources/`
-(`jre/`, `host/lib/`, `licenses/`, `checksums.txt`). The app locates `jre` and `host/lib` beside the
-executable or its bundled resources. Linux/Windows JREs should be produced with `jlink` and include
-`jdk.httpserver` (the JVM host's HTTP server uses `com.sun.net.httpserver`), `java.net.http`, `jdk.crypto.ec`,
-`jdk.unsupported`, `jdk.zipfs` and the desktop/sql/logging/xml modules.
+(`jre/`, `host/lib/`, `lib/`, `licenses/`, `checksums.txt`). The app locates `jre` and `host/lib` beside the
+executable or its bundled resources. On macOS, libmpv and its Homebrew dynamic-library dependencies are copied into
+`Resources/lib/` with rewritten install names, and their license files are included under `Resources/licenses/`.
+Linux/Windows JREs should be produced with `jlink` and include `jdk.httpserver` (the JVM host's HTTP server uses
+`com.sun.net.httpserver`), `java.net.http`, `jdk.crypto.ec`, `jdk.unsupported`, `jdk.zipfs` and the
+desktop/sql/logging/xml modules.
+
+### Releases (GitHub Actions)
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, builds packages for macOS, Linux and Windows, and creates a
+GitHub Release:
+
+```sh
+git tag v0.0.1
+git push origin v0.0.1
+```
+
+Release assets:
+
+- `Young-TV-Box-<version>-macos.zip` (`.app` bundle)
+- `Young-TV-Box-<version>-linux.tar.gz`
+- `Young-TV-Box-<version>-windows.zip`
 
 v1 boundaries: JS/XML/remote-API sites, `proxy://` local proxy callbacks from playback URLs, cloud-drive cookie login,
 and automatic `type 0` WebView sniff replacement are out of scope; the host protocol still exposes `proxyLocal` for

@@ -6,7 +6,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${OUT:-$ROOT/.nsh/out}"
-JRE_SRC="${YOUNGTV_LINUX_JRE:-}"
+JRE_SRC="${YOUNGTV_LINUX_JRE:-${JAVA_HOME:-}}"
 HOST_SRC="${YOUNGTV_HOST_CP_DIR:-$ROOT/crawler-host-java/build/install/crawler-host/lib}"
 
 if [ -z "$JRE_SRC" ] && [ -d "$ROOT/runtime/linux/jre" ]; then
@@ -20,19 +20,24 @@ if [ ! -d "$HOST_SRC" ]; then
   "$ROOT/scripts/build-host.sh"
 fi
 
-(cd "$ROOT" && nsh package --target linux --out "$OUT")
+NSH_ARGS=(package --target linux --out "$OUT")
+if [ -n "${APP_VERSION:-}" ]; then
+  NSH_ARGS+=(--app-version "$APP_VERSION")
+fi
+(cd "$ROOT" && nsh "${NSH_ARGS[@]}")
 APP_DIR="${APP_DIR:-$(find "$OUT" -maxdepth 2 -type d -name 'Young TV Box' | head -1)}"
 if [ -z "${APP_DIR:-}" ] || [ ! -d "$APP_DIR" ]; then
   echo "linux package directory not found under $OUT" >&2
   exit 2
 fi
 
-rm -rf "$APP_DIR/jre" "$APP_DIR/host" "$APP_DIR/lib" "$APP_DIR/licenses" "$APP_DIR/checksums.txt"
+rm -rf "$APP_DIR/jre" "$APP_DIR/host" "$APP_DIR/checksums.txt"
 mkdir -p "$APP_DIR/host/lib" "$APP_DIR/licenses"
 cp -a "$JRE_SRC" "$APP_DIR/jre"
 cp -a "$HOST_SRC/." "$APP_DIR/host/lib/"
 cp "$ROOT/LICENSE" "$APP_DIR/licenses/LICENSE"
 cp "$ROOT/THIRD_PARTY_NOTICES.md" "$APP_DIR/licenses/THIRD_PARTY_NOTICES.md"
+rm -rf "$APP_DIR/licenses/LICENSES"
 cp -R "$ROOT/LICENSES" "$APP_DIR/licenses/LICENSES"
 find "$APP_DIR/jre" -name 'LICENSE*' -o -name 'COPYING*' | while IFS= read -r f; do
   cp "$f" "$APP_DIR/licenses/$(basename "$f")" 2>/dev/null || true

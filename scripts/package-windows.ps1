@@ -17,7 +17,9 @@ if (-not (Test-Path $HostLib)) { throw "crawler-host lib directory missing: $Hos
 
 Push-Location $Root
 try {
-    nsh package --target windows --out $Out
+    $NshArgs = @("package", "--target", "windows", "--out", $Out)
+    if ($env:APP_VERSION) { $NshArgs += @("--app-version", $env:APP_VERSION) }
+    & nsh @NshArgs
 } finally {
     Pop-Location
 }
@@ -27,7 +29,7 @@ if (-not $AppDir) {
     throw "windows package directory not found under $Out"
 }
 $AppDir = $AppDir.FullName
-foreach ($Sub in @("jre", "host", "lib", "licenses")) {
+foreach ($Sub in @("jre", "host")) {
     $P = Join-Path $AppDir $Sub
     if (Test-Path $P) { Remove-Item -Recurse -Force $P }
 }
@@ -37,7 +39,9 @@ Copy-Item -Recurse -Force $Jre (Join-Path $AppDir "jre")
 Copy-Item -Recurse -Force (Join-Path $HostLib "*") (Join-Path $AppDir "host\lib")
 Copy-Item -Force (Join-Path $Root "LICENSE") (Join-Path $AppDir "licenses\LICENSE")
 Copy-Item -Force (Join-Path $Root "THIRD_PARTY_NOTICES.md") (Join-Path $AppDir "licenses\THIRD_PARTY_NOTICES.md")
-Copy-Item -Recurse -Force (Join-Path $Root "LICENSES") (Join-Path $AppDir "licenses\LICENSES")
+$LicensesDir = Join-Path $AppDir "licenses\LICENSES"
+if (Test-Path $LicensesDir) { Remove-Item -Recurse -Force $LicensesDir }
+Copy-Item -Recurse -Force (Join-Path $Root "LICENSES") $LicensesDir
 @"
 Bundled runtime: OpenJDK JRE legal notices, crawler JVM host dependencies
 (dex-translator/dex2jar, gson, okhttp, jsoup, android-json, bcprov), and the
