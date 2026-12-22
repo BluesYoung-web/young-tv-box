@@ -1,0 +1,8 @@
+.nsh/
+target/
+runtime/
+.cache/
+crawler-host-java/.gradle/
+crawler-host-java/build/
+generated-images/
+.DS_Store

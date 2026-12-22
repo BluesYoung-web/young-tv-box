@@ -1,0 +1,32 @@
+[package]
+name = "nsh-app-young-tv-box"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+
+[workspace]
+members = ["crates/core", "crates/jvm", "crates/player"]
+resolver = "3"
+
+[dependencies]
+nsh-core = "0.10.1"
+nsh-base = "0.10.1"
+env_logger = "0.11"
+serde_json = "1"
+log = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+sha2 = "0.10"
+hex = "0.4"
+tvbox-core = { path = "crates/core" }
+tvbox-jvm = { path = "crates/jvm" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nsh-platform-linux = { version = "0.10.1", default-features = false, features = ["svg", "net"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+nsh-platform-macos = { version = "0.10.1", default-features = false, features = ["svg"] }
+young-tv-player = { path = "crates/player" }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+nsh-platform-windows = { version = "0.10.1", default-features = false, features = ["svg", "net"] }
