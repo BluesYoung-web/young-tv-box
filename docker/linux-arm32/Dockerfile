@@ -17,11 +17,11 @@ RUN apt-get update \
         python3 \
     && rm -rf /var/lib/apt/lists/*
 
+ENV PATH="/usr/local/cargo/bin:${PATH}"
+ENV RUSTUP_HOME=/usr/local/rustup
+ENV CARGO_HOME=/usr/local/cargo
+
 ARG RUST_VERSION=stable
 RUN curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs \
     | sh -s -- -y --profile minimal --default-toolchain "$RUST_VERSION" \
-    && "$HOME/.cargo/bin/rustup" target add armv7-unknown-linux-gnueabihf
-
-ENV PATH="/usr/local/cargo/bin:/usr/local/rustup/bin:${PATH}"
-ENV RUSTUP_HOME=/usr/local/rustup
-ENV CARGO_HOME=/usr/local/cargo
+    && rustup target add armv7-unknown-linux-gnueabihf
