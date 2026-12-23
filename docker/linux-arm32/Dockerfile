@@ -1,4 +1,4 @@
-FROM --platform=linux/arm/v7 debian:bookworm
+FROM --platform=linux/arm/v7 debian:trixie
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
@@ -11,7 +11,7 @@ RUN apt-get update \
         libclang-dev \
         libgtk-4-dev \
         libwebkitgtk-6.0-dev \
-        openjdk-17-jdk-headless \
+        openjdk-21-jdk-headless \
         perl \
         pkg-config \
         python3 \

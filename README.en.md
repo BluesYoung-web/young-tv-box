@@ -134,7 +134,7 @@ Release assets:
 - `Young-TV-Box-<version>-macos.dmg` (macOS disk image with a drag-to-Applications `.app`)
 - `Young-TV-Box-<version>-linux-amd64.deb` / `Young-TV-Box-<version>-linux-amd64.tar.gz` (Ubuntu / Debian x86_64)
 - `Young-TV-Box-<version>-linux-arm64.deb` / `Young-TV-Box-<version>-linux-arm64.tar.gz` (64-bit Raspberry Pi OS / Ubuntu ARM64)
-- `Young-TV-Box-<version>-linux-arm32.deb` / `Young-TV-Box-<version>-linux-arm32.tar.gz` (32-bit armhf Raspberry Pi OS, Debian 12 / Raspberry Pi OS Bookworm and newer)
+- `Young-TV-Box-<version>-linux-arm32.deb` / `Young-TV-Box-<version>-linux-arm32.tar.gz` (32-bit armhf Raspberry Pi OS Trixie / Debian 13 / Ubuntu 24.04+)
 - `Young-TV-Box-<version>-windows-setup.exe` (Windows installer built with Inno Setup)
 
 Linux install:
@@ -148,9 +148,9 @@ sudo apt install ./Young-TV-Box-<version>-linux-arm32.deb
 ```
 
 The `.deb` installs to `/usr/lib/com.bluesyoung.youngtvbox`, creates `/usr/bin/YoungTVBox` and a desktop entry, and
-depends on the system GTK4 / WebKitGTK 6.0 libraries. The 32-bit ARM packages are built on Debian 12 and install on
-Raspberry Pi OS Bookworm 32 or newer. Raspberry Pi OS Bullseye 32 has no GTK4 package and is not supported. The armhf
-build targets Pi 2/3/4/5; ARMv6 Pi 1 / Pi Zero is not included.
+depends on the system GTK4 / WebKitGTK 6.0 libraries. The 32-bit ARM packages require GTK4 >= 4.14 and support
+Raspberry Pi OS Trixie, Debian 13, Ubuntu 24.04 and newer. Raspberry Pi OS Bookworm 32 (GTK4 4.8) and Bullseye are not
+supported. The armhf build targets Pi 2/3/4/5; ARMv6 Pi 1 / Pi Zero is not included.
 
 v1 boundaries: JS/XML/remote-API sites, `proxy://` local proxy callbacks from playback URLs, cloud-drive cookie login,
 and automatic `type 0` WebView sniff replacement are out of scope; the host protocol still exposes `proxyLocal` for
