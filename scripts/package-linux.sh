@@ -33,12 +33,27 @@ fi
 
 rm -rf "$APP_DIR/jre" "$APP_DIR/host" "$APP_DIR/checksums.txt"
 mkdir -p "$APP_DIR/host/lib" "$APP_DIR/licenses"
-cp -a "$JRE_SRC" "$APP_DIR/jre"
+MODULES="java.base,java.compiler,java.datatransfer,java.desktop,java.instrument,java.logging,java.management,java.management.rmi,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,jdk.crypto.ec,jdk.httpserver,jdk.unsupported,jdk.zipfs"
+if [ -x "$JRE_SRC/bin/jlink" ]; then
+  if ! "$JRE_SRC/bin/jlink" \
+    --add-modules "$MODULES" \
+    --strip-debug --no-header-files --no-man-pages \
+    --output "$APP_DIR/jre" >/dev/null 2>&1; then
+    echo "jlink minimal runtime failed; copying full JDK runtime" >&2
+    rm -rf "$APP_DIR/jre"
+    cp -a "$JRE_SRC" "$APP_DIR/jre"
+  fi
+else
+  cp -a "$JRE_SRC" "$APP_DIR/jre"
+fi
 cp -a "$HOST_SRC/." "$APP_DIR/host/lib/"
 cp "$ROOT/LICENSE" "$APP_DIR/licenses/LICENSE"
 cp "$ROOT/THIRD_PARTY_NOTICES.md" "$APP_DIR/licenses/THIRD_PARTY_NOTICES.md"
 rm -rf "$APP_DIR/licenses/LICENSES"
 cp -R "$ROOT/LICENSES" "$APP_DIR/licenses/LICENSES"
+if [ -d "$JRE_SRC/legal" ]; then
+  cp -R "$JRE_SRC/legal" "$APP_DIR/licenses/jdk-legal"
+fi
 find "$APP_DIR/jre" -name 'LICENSE*' -o -name 'COPYING*' | while IFS= read -r f; do
   cp "$f" "$APP_DIR/licenses/$(basename "$f")" 2>/dev/null || true
 done
@@ -51,11 +66,11 @@ EOF
   sha256sum "$f"
 done > checksums.txt)
 
- BUNDLE_TGZ="$OUT/Young TV Box-linux-bundled.tar.gz"
- echo "==> writing $BUNDLE_TGZ"
- COPYFILE_DISABLE=1 tar -czf "$BUNDLE_TGZ" -C "$(dirname "$APP_DIR")" "$(basename "$APP_DIR")"
- echo "packaged: $APP_DIR"
- echo "archive: $BUNDLE_TGZ"
+BUNDLE_TGZ="$OUT/Young TV Box-linux-bundled.tar.gz"
+echo "==> writing $BUNDLE_TGZ"
+COPYFILE_DISABLE=1 tar -czf "$BUNDLE_TGZ" -C "$(dirname "$APP_DIR")" "$(basename "$APP_DIR")"
+echo "packaged: $APP_DIR"
+echo "archive: $BUNDLE_TGZ"
 
 if [ -n "${DEB_OUT:-}" ]; then
   if ! command -v dpkg-deb >/dev/null 2>&1; then

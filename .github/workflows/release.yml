@@ -112,7 +112,7 @@ jobs:
         if: startsWith(matrix.target, 'linux')
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
           ARCH="${{ matrix.arch }}"
           export APP_VERSION="$VERSION"
@@ -123,9 +123,18 @@ jobs:
           cp ".nsh/out/Young TV Box-linux-bundled.tar.gz" "dist/Young-TV-Box-${VERSION}-linux-${ARCH}.tar.gz"
           test -f "$DEB_OUT"
           dpkg-deb --info "$DEB_OUT" >/dev/null
-          CONTENTS="$(dpkg-deb --contents "$DEB_OUT")"
-          grep -q "usr/lib/com.bluesyoung.youngtvbox/jre/bin/java" <<< "$CONTENTS"
-          grep -q "usr/lib/com.bluesyoung.youngtvbox/host/lib/" <<< "$CONTENTS"
+          dpkg-deb --contents "$DEB_OUT" > "$DEB_OUT.contents"
+          if ! grep -q "usr/lib/com.bluesyoung.youngtvbox/jre/bin/java" "$DEB_OUT.contents"; then
+            echo "Debian package is missing jre/bin/java" >&2
+            grep -E "jre|host/lib" "$DEB_OUT.contents" | head -40 >&2 || true
+            exit 1
+          fi
+          if ! grep -q "usr/lib/com.bluesyoung.youngtvbox/host/lib/" "$DEB_OUT.contents"; then
+            echo "Debian package is missing host/lib" >&2
+            grep -E "host" "$DEB_OUT.contents" | head -40 >&2 || true
+            exit 1
+          fi
+          rm -f "$DEB_OUT.contents"
 
       - name: Package Windows
         if: matrix.target == 'windows'
