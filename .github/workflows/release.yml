@@ -112,6 +112,10 @@ jobs:
             exit 1
           fi
 
+      - name: Set up QEMU for Linux ARM32
+        if: matrix.target == 'linux-arm32'
+        uses: docker/setup-qemu-action@v3
+
       - name: Cache Linux ARM32 dependencies
         if: matrix.target == 'linux-arm32'
         uses: actions/cache@v4
