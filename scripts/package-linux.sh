@@ -51,8 +51,63 @@ EOF
   sha256sum "$f"
 done > checksums.txt)
 
-BUNDLE_TGZ="$OUT/Young TV Box-linux-bundled.tar.gz"
-echo "==> writing $BUNDLE_TGZ"
-COPYFILE_DISABLE=1 tar -czf "$BUNDLE_TGZ" -C "$(dirname "$APP_DIR")" "$(basename "$APP_DIR")"
-echo "packaged: $APP_DIR"
-echo "archive: $BUNDLE_TGZ"
+ BUNDLE_TGZ="$OUT/Young TV Box-linux-bundled.tar.gz"
+ echo "==> writing $BUNDLE_TGZ"
+ COPYFILE_DISABLE=1 tar -czf "$BUNDLE_TGZ" -C "$(dirname "$APP_DIR")" "$(basename "$APP_DIR")"
+ echo "packaged: $APP_DIR"
+ echo "archive: $BUNDLE_TGZ"
+
+if [ -n "${DEB_OUT:-}" ]; then
+  if ! command -v dpkg-deb >/dev/null 2>&1; then
+    echo "dpkg-deb is required to build the Debian package" >&2
+    exit 2
+  fi
+  APP_ID="${YOUNGTV_APP_ID:-$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$ROOT/nsh.json")}"
+  EXECUTABLE="${YOUNGTV_EXECUTABLE:-$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("".join(c for c in d["name"] if c.isalnum()))' "$ROOT/nsh.json")}"
+  DEB_ARCH="${DEB_ARCH:-$(dpkg --print-architecture)}"
+  DEB_STAGE="$(mktemp -d)"
+  trap 'rm -rf "$DEB_STAGE"' EXIT
+  ROOTFS="$DEB_STAGE/root"
+  LIB_DIR="$ROOTFS/usr/lib/$APP_ID"
+  mkdir -p "$LIB_DIR" "$ROOTFS/usr/bin" "$ROOTFS/usr/share/applications" \
+    "$ROOTFS/usr/share/metainfo" "$ROOTFS/DEBIAN"
+  if [ ! -f "$APP_DIR/$EXECUTABLE" ]; then
+    echo "Linux executable missing: $APP_DIR/$EXECUTABLE" >&2
+    exit 2
+  fi
+  cp -a "$APP_DIR/." "$LIB_DIR/"
+  rm -f "$LIB_DIR/$APP_ID.desktop" "$LIB_DIR/$APP_ID.png" "$LIB_DIR/$APP_ID.metainfo.xml"
+  ln -s "../lib/$APP_ID/$EXECUTABLE" "$ROOTFS/usr/bin/$EXECUTABLE"
+  if [ -f "$APP_DIR/$APP_ID.desktop" ]; then
+    cp "$APP_DIR/$APP_ID.desktop" "$ROOTFS/usr/share/applications/$APP_ID.desktop"
+  fi
+  if [ -f "$APP_DIR/$APP_ID.png" ]; then
+    mkdir -p "$ROOTFS/usr/share/icons/hicolor/256x256/apps"
+    cp "$APP_DIR/$APP_ID.png" "$ROOTFS/usr/share/icons/hicolor/256x256/apps/$APP_ID.png"
+  fi
+  if [ -f "$APP_DIR/$APP_ID.metainfo.xml" ]; then
+    cp "$APP_DIR/$APP_ID.metainfo.xml" "$ROOTFS/usr/share/metainfo/$APP_ID.metainfo.xml"
+  fi
+  DEB_VERSION="${APP_VERSION:-0.0.1}"
+  INSTALLED_KIB="$(du -sk "$LIB_DIR" | awk '{print $1}')"
+  cat > "$ROOTFS/DEBIAN/control" <<EOF
+Package: young-tv-box
+Version: $DEB_VERSION
+Architecture: $DEB_ARCH
+Maintainer: Young TV Box <noreply@young-tv-box.local>
+Installed-Size: $INSTALLED_KIB
+Depends: libgtk-4-1, libwebkitgtk-6.0-4
+Section: misc
+Priority: optional
+Homepage: https://github.com/BluesYoung-web/young-tv-box
+Description: TVBox-compatible desktop client for Linux
+ Young TV Box is a TVBox-compatible desktop client with a local JVM spider
+ host and embedded player support.
+EOF
+  mkdir -p "$(dirname "$DEB_OUT")"
+  rm -f "$DEB_OUT"
+  echo "==> writing $DEB_OUT"
+  dpkg-deb --root-owner-group --build "$ROOTFS" "$DEB_OUT" >/dev/null
+  dpkg-deb --info "$DEB_OUT" >/dev/null
+  echo "deb: $DEB_OUT"
+fi

@@ -132,8 +132,21 @@ git push origin v0.0.1
 Release assets:
 
 - `Young-TV-Box-<version>-macos.dmg` (macOS disk image with a drag-to-Applications `.app`)
-- `Young-TV-Box-<version>-linux.tar.gz`
+- `Young-TV-Box-<version>-linux-amd64.deb` / `Young-TV-Box-<version>-linux-amd64.tar.gz` (Ubuntu / Debian x86_64)
+- `Young-TV-Box-<version>-linux-arm64.deb` / `Young-TV-Box-<version>-linux-arm64.tar.gz` (64-bit Raspberry Pi OS / Ubuntu ARM64)
 - `Young-TV-Box-<version>-windows-setup.exe` (Windows installer built with Inno Setup)
+
+Linux install:
+
+```sh
+sudo apt install ./Young-TV-Box-<version>-linux-amd64.deb
+# or 64-bit Raspberry Pi / ARM64 Ubuntu:
+sudo apt install ./Young-TV-Box-<version>-linux-arm64.deb
+```
+
+The `.deb` installs to `/usr/lib/com.bluesyoung.youngtvbox`, creates `/usr/bin/YoungTVBox` and a desktop entry, and
+depends on the system GTK4 / WebKitGTK 6.0 libraries. Raspberry Pi needs a 64-bit Raspberry Pi OS (arm64 on Pi 3/4/5);
+32-bit armhf is not supported yet.
 
 v1 boundaries: JS/XML/remote-API sites, `proxy://` local proxy callbacks from playback URLs, cloud-drive cookie login,
 and automatic `type 0` WebView sniff replacement are out of scope; the host protocol still exposes `proxyLocal` for

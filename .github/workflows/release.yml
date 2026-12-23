@@ -20,9 +20,14 @@ jobs:
           - target: macos
             os: macos-15
             artifact: release-macos
-          - target: linux
+          - target: linux-amd64
             os: ubuntu-24.04
-            artifact: release-linux
+            artifact: release-linux-amd64
+            arch: amd64
+          - target: linux-arm64
+            os: ubuntu-24.04-arm
+            artifact: release-linux-arm64
+            arch: arm64
           - target: windows
             os: windows-latest
             artifact: release-windows
@@ -54,7 +59,7 @@ jobs:
           gradle-version: '9.2.1'
 
       - name: Install Linux build dependencies
-        if: matrix.target == 'linux'
+        if: startsWith(matrix.target, 'linux')
         shell: bash
         run: |
           sudo apt-get update
@@ -104,16 +109,23 @@ jobs:
           fi
 
       - name: Package Linux
-        if: matrix.target == 'linux'
+        if: startsWith(matrix.target, 'linux')
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
+          ARCH="${{ matrix.arch }}"
           export APP_VERSION="$VERSION"
           export YOUNGTV_LINUX_JRE="$JAVA_HOME"
-          ./scripts/package-linux.sh
           mkdir -p dist
-          cp ".nsh/out/Young TV Box-linux-bundled.tar.gz" "dist/Young-TV-Box-${VERSION}-linux.tar.gz"
+          export DEB_OUT="$PWD/dist/Young-TV-Box-${VERSION}-linux-${ARCH}.deb"
+          ./scripts/package-linux.sh
+          cp ".nsh/out/Young TV Box-linux-bundled.tar.gz" "dist/Young-TV-Box-${VERSION}-linux-${ARCH}.tar.gz"
+          test -f "$DEB_OUT"
+          dpkg-deb --info "$DEB_OUT" >/dev/null
+          CONTENTS="$(dpkg-deb --contents "$DEB_OUT")"
+          grep -q "usr/lib/com.bluesyoung.youngtvbox/jre/bin/java" <<< "$CONTENTS"
+          grep -q "usr/lib/com.bluesyoung.youngtvbox/host/lib/" <<< "$CONTENTS"
 
       - name: Package Windows
         if: matrix.target == 'windows'
