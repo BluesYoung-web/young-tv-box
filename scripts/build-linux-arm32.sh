@@ -54,14 +54,14 @@ cp -f "$RUNNER" "$APP_DIR/$EXECUTABLE"
 chmod 0755 "$APP_DIR/$EXECUTABLE"
 
 echo "==> building the Linux ARM32 runtime"
-JRE_STAGE="$ROOT/.arm32-jre-stage"
-rm -rf "$JRE_OUT" "$JRE_STAGE"
-mkdir -p "$JRE_STAGE"
+JRE_PARENT="$ROOT/.arm32-jre-parent"
+rm -rf "$JRE_OUT" "$JRE_PARENT"
+mkdir -p "$JRE_PARENT"
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   --env HOME=/tmp \
   --volume "$ROOT:$ROOT" \
-  --volume "$JRE_STAGE:/tmp/arm32-jre" \
+  --volume "$JRE_PARENT:/tmp/jlink-parent" \
   --workdir "$ROOT" \
   "$IMAGE" \
   jlink \
@@ -69,8 +69,9 @@ docker run --rm \
   --strip-debug \
   --no-header-files \
   --no-man-pages \
-  --output /tmp/arm32-jre
-mv "$JRE_STAGE" "$JRE_OUT"
+  --output /tmp/jlink-parent/jre
+mv "$JRE_PARENT/jre" "$JRE_OUT"
+rmdir "$JRE_PARENT"
 
 [ -x "$JRE_OUT/bin/java" ] || fail "Linux ARM32 JRE not found at $JRE_OUT"
 file "$JRE_OUT/bin/java" | grep -E 'ELF 32-bit.*ARM' >/dev/null \
