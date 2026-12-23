@@ -20,11 +20,13 @@ if [ ! -d "$HOST_SRC" ]; then
   "$ROOT/scripts/build-host.sh"
 fi
 
-NSH_ARGS=(package --target linux --out "$OUT")
-if [ -n "${APP_VERSION:-}" ]; then
-  NSH_ARGS+=(--app-version "$APP_VERSION")
+if [ "${SKIP_NSH:-0}" != "1" ]; then
+  NSH_ARGS=(package --target linux --out "$OUT")
+  if [ -n "${APP_VERSION:-}" ]; then
+    NSH_ARGS+=(--app-version "$APP_VERSION")
+  fi
+  (cd "$ROOT" && nsh "${NSH_ARGS[@]}")
 fi
-(cd "$ROOT" && nsh "${NSH_ARGS[@]}")
 APP_DIR="${APP_DIR:-$(find "$OUT" -maxdepth 2 -type d -name 'Young TV Box' | head -1)}"
 if [ -z "${APP_DIR:-}" ] || [ ! -d "$APP_DIR" ]; then
   echo "linux package directory not found under $OUT" >&2
@@ -34,7 +36,9 @@ fi
 rm -rf "$APP_DIR/jre" "$APP_DIR/host" "$APP_DIR/checksums.txt"
 mkdir -p "$APP_DIR/host/lib" "$APP_DIR/licenses"
 MODULES="java.base,java.compiler,java.datatransfer,java.desktop,java.instrument,java.logging,java.management,java.management.rmi,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,jdk.crypto.ec,jdk.httpserver,jdk.unsupported,jdk.zipfs"
-if [ -x "$JRE_SRC/bin/jlink" ]; then
+if [ "${SKIP_JLINK:-0}" = "1" ]; then
+  cp -a "$JRE_SRC" "$APP_DIR/jre"
+elif [ -x "$JRE_SRC/bin/jlink" ]; then
   if ! "$JRE_SRC/bin/jlink" \
     --add-modules "$MODULES" \
     --strip-debug --no-header-files --no-man-pages \

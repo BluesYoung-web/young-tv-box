@@ -113,6 +113,7 @@ git push origin v0.0.1
 - `Young-TV-Box-<version>-macos.dmg`（macOS 磁盘映像，内含可拖入 Applications 的 `.app`）
 - `Young-TV-Box-<version>-linux-amd64.deb` / `Young-TV-Box-<version>-linux-amd64.tar.gz`（Ubuntu / Debian x86_64）
 - `Young-TV-Box-<version>-linux-arm64.deb` / `Young-TV-Box-<version>-linux-arm64.tar.gz`（树莓派 64 位系统 / Ubuntu ARM64）
+- `Young-TV-Box-<version>-linux-arm32.deb` / `Young-TV-Box-<version>-linux-arm32.tar.gz`（树莓派 32 位 armhf 系统，Debian 12 / Raspberry Pi OS Bookworm 及以上）
 - `Young-TV-Box-<version>-windows-setup.exe`（Windows 安装程序，由 Inno Setup 生成）
 
 Linux 安装：
@@ -121,9 +122,11 @@ Linux 安装：
 sudo apt install ./Young-TV-Box-<version>-linux-amd64.deb
 # 或树莓派 64 位 / ARM64 Ubuntu：
 sudo apt install ./Young-TV-Box-<version>-linux-arm64.deb
+# 或树莓派 32 位 armhf：
+sudo apt install ./Young-TV-Box-<version>-linux-arm32.deb
 ```
 
-`.deb` 会安装到 `/usr/lib/com.bluesyoung.youngtvbox`，创建 `/usr/bin/YoungTVBox` 和桌面入口，依赖系统 GTK4/WebKitGTK 6.0。树莓派需要 64 位 Raspberry Pi OS（Pi 3/4/5 的 arm64 系统）；32 位 armhf 暂不支持。
+`.deb` 会安装到 `/usr/lib/com.bluesyoung.youngtvbox`，创建 `/usr/bin/YoungTVBox` 和桌面入口，依赖系统 GTK4/WebKitGTK 6.0。32 位 ARM 包在 Debian 12（Raspberry Pi OS Bookworm 32 位）及以上可安装；Raspberry Pi OS Bullseye 32 位没有可用的 GTK4 包，因此暂不支持。32 位支持面向 Pi 2/3/4/5 的 armhf，不包含 ARMv6 的 Pi 1/Zero。
 
 v1 范围边界：JS/XML/远程 API 站点、播放地址中的 `proxy://` 本地代理回调、云盘 Cookie 登录、`type 0` 的 WebView 自动嗅探替换均不在范围内；宿主协议仍暴露 `proxyLocal` 以备后续接入。
 

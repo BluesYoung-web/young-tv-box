@@ -12,7 +12,7 @@ jobs:
   build:
     name: Package ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -28,6 +28,10 @@ jobs:
             os: ubuntu-24.04-arm
             artifact: release-linux-arm64
             arch: arm64
+          - target: linux-arm32
+            os: ubuntu-24.04-arm
+            artifact: release-linux-arm32
+            arch: arm32
           - target: windows
             os: windows-latest
             artifact: release-windows
@@ -108,8 +112,19 @@ jobs:
             exit 1
           fi
 
+      - name: Cache Linux ARM32 dependencies
+        if: matrix.target == 'linux-arm32'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo-arm32
+            .arm32-cargo-target
+          key: arm32-cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'crates/*/src/**') }}
+          restore-keys: |
+            arm32-cargo-${{ runner.os }}-
+
       - name: Package Linux
-        if: startsWith(matrix.target, 'linux')
+        if: matrix.target == 'linux-amd64' || matrix.target == 'linux-arm64'
         shell: bash
         run: |
           set -euxo pipefail
@@ -135,6 +150,44 @@ jobs:
             exit 1
           fi
           rm -f "$DEB_OUT.contents"
+
+      - name: Package Linux ARM32
+        if: matrix.target == 'linux-arm32'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          ARCH="${{ matrix.arch }}"
+          APP_DIR="$PWD/.nsh/out/Young TV Box"
+          mkdir -p dist
+
+          export CARGO="$PWD/scripts/cargo-arm32-capture.sh"
+          export YOUNGTV_ARM32_COMMAND_FILE="$PWD/.arm32-cargo-command"
+          export APP_VERSION="$VERSION"
+          nsh package --target linux --app-version "$VERSION"
+          unset CARGO
+          test -s "$YOUNGTV_ARM32_COMMAND_FILE"
+
+          docker build --platform linux/arm/v7 \
+            -t young-tv-box-arm32-builder:ci \
+            -f docker/linux-arm32/Dockerfile .
+          ./scripts/build-linux-arm32.sh
+
+          file "$APP_DIR/YoungTVBox" | grep -E 'ELF 32-bit.*ARM'
+          file .arm32-jre/bin/java | grep -E 'ELF 32-bit.*ARM'
+
+          export SKIP_NSH=1 SKIP_JLINK=1
+          export APP_DIR
+          export YOUNGTV_LINUX_JRE="$PWD/.arm32-jre"
+          export DEB_ARCH=armhf
+          export DEB_OUT="$PWD/dist/Young-TV-Box-${VERSION}-linux-${ARCH}.deb"
+          ./scripts/package-linux.sh
+          cp ".nsh/out/Young TV Box-linux-bundled.tar.gz" "dist/Young-TV-Box-${VERSION}-linux-${ARCH}.tar.gz"
+          test -f "$DEB_OUT"
+          dpkg-deb --info "$DEB_OUT" | grep -q 'Architecture: armhf'
+          CONTENTS="$(dpkg-deb --contents "$DEB_OUT")"
+          grep -q "usr/lib/com.bluesyoung.youngtvbox/jre/bin/java" <<< "$CONTENTS"
+          grep -q "usr/lib/com.bluesyoung.youngtvbox/host/lib/" <<< "$CONTENTS"
 
       - name: Package Windows
         if: matrix.target == 'windows'
