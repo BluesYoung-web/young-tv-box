@@ -131,9 +131,9 @@ git push origin v0.0.1
 
 Release assets:
 
-- `Young-TV-Box-<version>-macos.zip` (`.app` bundle)
+- `Young-TV-Box-<version>-macos.dmg` (macOS disk image with a drag-to-Applications `.app`)
 - `Young-TV-Box-<version>-linux.tar.gz`
-- `Young-TV-Box-<version>-windows.zip`
+- `Young-TV-Box-<version>-windows-setup.exe` (Windows installer built with Inno Setup)
 
 v1 boundaries: JS/XML/remote-API sites, `proxy://` local proxy callbacks from playback URLs, cloud-drive cookie login,
 and automatic `type 0` WebView sniff replacement are out of scope; the host protocol still exposes `proxyLocal` for

@@ -4,6 +4,7 @@
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 if (-not $env:OUT) { $Out = Join-Path $Root ".nsh\out" } else { $Out = $env:OUT }
+$Out = [System.IO.Path]::GetFullPath($Out)
 $Jre = $env:YOUNGTV_WINDOWS_JRE
 if (-not $Jre -and (Test-Path (Join-Path $Root "runtime\windows\jre"))) {
     $Jre = Join-Path $Root "runtime\windows\jre"
@@ -61,8 +62,28 @@ foreach ($Sub in @("jre", "host")) {
 }
 $Lines | Set-Content -Encoding UTF8 (Join-Path $AppDir "checksums.txt")
 
-$Zip = Join-Path $Out "Young TV Box-windows-bundled.zip"
-if (Test-Path $Zip) { Remove-Item -Force $Zip }
-Compress-Archive -Path (Join-Path $AppDir "*") -DestinationPath $Zip
 Write-Host "packaged: $AppDir"
-Write-Host "archive: $Zip"
+
+$Iss = Join-Path $Out "Young TV Box.iss"
+if (-not (Test-Path $Iss)) {
+    throw "Inno Setup script missing: $Iss"
+}
+$Iscc = $null
+$IsccCmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+if ($IsccCmd) { $Iscc = $IsccCmd.Source }
+if (-not $Iscc) {
+    $Bases = @(${env:ProgramFiles(x86)}, $env:ProgramFiles, $env:LOCALAPPDATA) | Where-Object { $_ }
+    foreach ($Base in $Bases) {
+        foreach ($Rel in @("Inno Setup 6\ISCC.exe", "Programs\Inno Setup 6\ISCC.exe")) {
+            $Candidate = Join-Path $Base $Rel
+            if (Test-Path $Candidate) { $Iscc = $Candidate; break }
+        }
+        if ($Iscc) { break }
+    }
+}
+if (-not $Iscc) { throw "Inno Setup 6 (ISCC.exe) not found; install it to build the Windows installer" }
+& $Iscc /Q "/O$Out" $Iss
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+$Installer = Join-Path $Out "Young TV Box-setup.exe"
+if (-not (Test-Path $Installer)) { throw "Windows installer missing: $Installer" }
+Write-Host "installer: $Installer"

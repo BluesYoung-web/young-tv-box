@@ -110,9 +110,9 @@ git push origin v0.0.1
 
 产物命名：
 
-- `Young-TV-Box-<version>-macos.zip`（`.app` 应用包）
+- `Young-TV-Box-<version>-macos.dmg`（macOS 磁盘映像，内含可拖入 Applications 的 `.app`）
 - `Young-TV-Box-<version>-linux.tar.gz`
-- `Young-TV-Box-<version>-windows.zip`
+- `Young-TV-Box-<version>-windows-setup.exe`（Windows 安装程序，由 Inno Setup 生成）
 
 v1 范围边界：JS/XML/远程 API 站点、播放地址中的 `proxy://` 本地代理回调、云盘 Cookie 登录、`type 0` 的 WebView 自动嗅探替换均不在范围内；宿主协议仍暴露 `proxyLocal` 以备后续接入。
 

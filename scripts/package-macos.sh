@@ -79,5 +79,18 @@ done) > "$RES/checksums.txt"
 codesign --force --sign - "$APP" >/dev/null
 codesign --verify --deep --strict "$APP"
 
+if [ -n "${DMG_OUT:-}" ]; then
+  echo "==> creating DMG $DMG_OUT"
+  mkdir -p "$(dirname "$DMG_OUT")"
+  STAGE="$(mktemp -d)"
+  trap 'rm -rf "$STAGE"' EXIT
+  cp -R "$APP" "$STAGE/"
+  ln -s /Applications "$STAGE/Applications"
+  rm -f "$DMG_OUT"
+  hdiutil create -volname "Young TV Box" -srcfolder "$STAGE" -ov -format UDZO "$DMG_OUT" >/dev/null
+  hdiutil verify "$DMG_OUT" >/dev/null
+  echo "dmg: $DMG_OUT"
+fi
+
 echo "packaged: $APP"
 du -sh "$APP"
